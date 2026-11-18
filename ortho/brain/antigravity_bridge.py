@@ -33,8 +33,9 @@ def build_antigravity_prompt(
     profile_summary: str = "",
 ) -> str:
     """Builds a structured prompt instructing Antigravity to inspect the snip."""
+    resolved_path = image_path.resolve()
     prompt_lines = [
-        f"Please inspect the screenshot at {image_path.resolve()} using your read_file tool.",
+        f"Read and inspect the screenshot image at file://{resolved_path} using your read_file tool.",
         "",
         "TASK & INTENT:",
         custom_instruction or "Analyze the visible screen area. If this is a job application form question, synthesize a copy-pastable answer. If this is code or an error, provide the fix and explanation.",
@@ -101,7 +102,7 @@ class AntigravityBridge:
             "-p", prompt,
             "--output-format", "json",
             "--dangerously-skip-permissions",
-            "--mode", "plan",
+            "--effort", self.config.agy_effort,
             "--add-dir", str(self.config.ai_job_search_dir),
         ]
 

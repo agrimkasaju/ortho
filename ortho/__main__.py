@@ -11,7 +11,7 @@ from typing import Tuple
 
 from PIL import Image
 from PyQt6.QtCore import QObject, QRect, Qt, pyqtSignal
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtGui import QCursor, QGuiApplication
 from PyQt6.QtWidgets import QApplication
 
 from ortho.brain.antigravity_bridge import AntigravityBridge, AntigravityResponse
@@ -53,6 +53,7 @@ class OrthoApp:
         )
 
         self.current_full_image: Image.Image | None = None
+        self.active_screen_image: Image.Image | None = None
         self.active_canvas: SnippingCanvas | None = None
         self.active_overlay: OverlayWindow | None = None
 
@@ -62,8 +63,7 @@ class OrthoApp:
         self.signals.trigger_requested.emit()
 
     def _start_snipping(self):
-        """Executed on Qt main thread: captures desktop and displays canvas."""
-        # Close any previous overlay
+        """Executed on Qt main thread: captures desktop and displays canvas on active monitor."""
         if self.active_overlay:
             self.active_overlay.close()
             self.active_overlay = None
@@ -71,7 +71,17 @@ class OrthoApp:
         logger.info("Capturing desktop freeze-frame...")
         self.current_full_image = self.grabber.capture_full_desktop()
 
-        self.active_canvas = SnippingCanvas(self.current_full_image)
+        # Identify which screen the mouse cursor is currently on
+        screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
+        s_geo = screen.geometry()
+
+        # Crop the captured virtual desktop image to this active monitor
+        self.active_screen_image = self.grabber.crop_region(
+            self.current_full_image,
+            (s_geo.x(), s_geo.y(), s_geo.x() + s_geo.width(), s_geo.y() + s_geo.height())
+        )
+
+        self.active_canvas = SnippingCanvas(self.active_screen_image, target_screen=screen)
         self.active_canvas.copy_requested.connect(self._handle_copy_image)
         self.active_canvas.snip_confirmed.connect(self._handle_ask_ortho)
         self.active_canvas.dismissed.connect(self._handle_canvas_dismissed)
@@ -79,24 +89,26 @@ class OrthoApp:
 
     def _handle_copy_image(self, box: Tuple[int, int, int, int]):
         """Crops selected region and copies PNG bytes directly to system clipboard."""
-        if not self.current_full_image:
+        target_img = self.active_screen_image or self.current_full_image
+        if not target_img:
             return
         logger.info(f"Copying region {box} to clipboard...")
-        cropped = self.grabber.crop_region(self.current_full_image, box)
+        cropped = self.grabber.crop_region(target_img, box)
         ClipboardHelper.copy_image(cropped)
         self.active_canvas = None
 
     def _handle_ask_ortho(self, box: Tuple[int, int, int, int]):
         """Crops selected region, spawns 3D Ultron overlay, and dispatches to Antigravity CLI."""
-        if not self.current_full_image:
+        target_img = self.active_screen_image or self.current_full_image
+        if not target_img:
             return
 
         logger.info(f"Processing region {box} via Antigravity...")
-        cropped = self.grabber.crop_region(self.current_full_image, box)
+        cropped = self.grabber.crop_region(target_img, box)
         snip_path = self.grabber.save_image_to_shm(cropped, self.config.snip_screenshot_path)
 
         # Spawn Overlay Window docked next to snipped area
-        screen = QGuiApplication.primaryScreen()
+        screen = QGuiApplication.screenAt(QCursor.pos()) or QGuiApplication.primaryScreen()
         screen_rect = screen.availableGeometry() if screen else QRect(0, 0, 1920, 1080)
 
         self.active_overlay = OverlayWindow(self.config)

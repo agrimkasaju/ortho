@@ -25,7 +25,8 @@ class OrthoConfig:
     
     # Antigravity CLI
     agy_bin: str = field(init=False)
-    agy_timeout: int = int(os.getenv("ORTHO_AGY_TIMEOUT", "90"))
+    agy_timeout: int = int(os.getenv("ORTHO_AGY_TIMEOUT", "120"))
+    agy_effort: str = os.getenv("ORTHO_AGY_EFFORT", "low")
     
     # UI & Particles
     target_fps: int = 60

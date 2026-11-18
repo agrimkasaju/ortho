@@ -23,7 +23,28 @@ class ScreenGrabber:
 
     def capture_full_desktop(self) -> Image.Image:
         """Captures the entire desktop across all monitors into a PIL Image."""
-        # 1. Native Wayland / wlroots capture via grim directly to stdout
+        # 1. Primary: Native COSMIC desktop screenshot tool (reads output file from stdout)
+        if shutil.which("cosmic-screenshot"):
+            try:
+                res = subprocess.run(
+                    ["cosmic-screenshot", "--interactive=false", "--notify=false", "--save-dir", str(self.config.shm_dir)],
+                    capture_output=True,
+                    text=True,
+                    timeout=5,
+                )
+                out_path = res.stdout.strip()
+                if out_path and os.path.exists(out_path):
+                    with Image.open(out_path) as img:
+                        img_loaded = img.convert("RGB")
+                    try:
+                        os.unlink(out_path)
+                    except Exception:
+                        pass
+                    return img_loaded
+            except Exception as e:
+                logger.warning(f"cosmic-screenshot capture failed: {e}. Falling back...")
+
+        # 2. Native Wayland / wlroots capture via grim directly to stdout
         if shutil.which("grim"):
             try:
                 res = subprocess.run(
@@ -36,25 +57,6 @@ class ScreenGrabber:
                 return img.convert("RGB")
             except Exception as e:
                 logger.warning(f"grim capture failed: {e}. Falling back...")
-
-        # 2. COSMIC desktop screenshot tool
-        if shutil.which("cosmic-screenshot"):
-            try:
-                target_tmp = self.config.shm_dir / "ortho_cosmic_raw.png"
-                subprocess.run(
-                    ["cosmic-screenshot", "--interactive=false", "--notify=false", "--save-dir", str(self.config.shm_dir)],
-                    capture_output=True,
-                    timeout=5,
-                )
-                if target_tmp.exists():
-                    img = Image.open(target_tmp).convert("RGB")
-                    try:
-                        target_tmp.unlink(missing_ok=True)
-                    except Exception:
-                        pass
-                    return img
-            except Exception as e:
-                logger.warning(f"cosmic-screenshot capture failed: {e}. Falling back...")
 
         # 3. Universal X11 / XWayland fallback using mss
         with mss.mss() as sct:

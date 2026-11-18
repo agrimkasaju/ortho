@@ -32,7 +32,7 @@ class SnippingCanvas(QWidget):
     copy_requested = pyqtSignal(tuple)  # (x1, y1, x2, y2)
     dismissed = pyqtSignal()
 
-    def __init__(self, full_image: Image.Image, parent: QWidget | None = None):
+    def __init__(self, full_image: Image.Image, target_screen=None, parent: QWidget | None = None):
         super().__init__(parent)
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -59,7 +59,11 @@ class SnippingCanvas(QWidget):
         self.action_bar.ask_ortho_clicked.connect(self._on_ask_ortho_action)
         self.action_bar.cancel_clicked.connect(self._on_cancel_action)
 
-        self.setGeometry(0, 0, self.pixmap.width(), self.pixmap.height())
+        if target_screen:
+            self.setScreen(target_screen)
+            self.setGeometry(target_screen.geometry())
+        else:
+            self.setGeometry(0, 0, self.pixmap.width(), self.pixmap.height())
 
     @staticmethod
     def _pil_to_pixmap(pil_img: Image.Image) -> QPixmap:
