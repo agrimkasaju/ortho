@@ -15,8 +15,9 @@
   - `mss` on Wayland captures the empty/black XWayland root surface.
   - `cosmic-screenshot --save-dir /dev/shm` outputs a dynamic timestamped filename printed to `stdout` (e.g. `/dev/shm/Screenshot_...png`).
   - Parsing `res.stdout.strip()` directly captures the real, multi-monitor desktop image across all windows in **0.65s** with full color and dynamic range.
-- **Multi-Monitor Geometry Matching:**
-  - The multi-monitor desktop (`3627x1080` spanning `DP-7` and `eDP-1`) is cropped to the geometry of the active monitor where the mouse cursor is located (`QGuiApplication.screenAt(QCursor.pos())`).
-  - The `SnippingCanvas` opens 1:1 pixel-perfect on that monitor.
+- **Wayland Global Pointer Isolation:**
+  - Under Wayland, unfocused background processes cannot query global cursor coordinates via `QCursor.pos()` (it defaults to `(0, 0)` on the primary display).
+  - Attempting to single-target a screen based on `QCursor.pos()` caused Ortho to default to the HDMI monitor (`DP-7`).
+  - **Resolution:** Ortho now spawns a dedicated fullscreen `SnippingCanvas` across **every connected monitor** (`eDP-1` and `DP-7`) simultaneously. Both monitors freeze and dim at the exact same moment. The user can click and drag on whichever monitor they are currently looking at, and closing/cancelling on either monitor dismisses both.
 - **Antigravity CLI Latency:**
   - Removing `--mode plan` and configuring `--effort low` reduced inference duration from a 90s+ timeout down to **12.07s** for full multimodal vision.
