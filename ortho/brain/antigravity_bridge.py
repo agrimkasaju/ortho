@@ -21,6 +21,7 @@ logger = logging.getLogger("ortho.brain.antigravity_bridge")
 class AntigravityResponse:
     success: bool
     text: str
+    conversation_id: str | None = None
     duration_seconds: float = 0.0
     input_tokens: int = 0
     output_tokens: int = 0
@@ -76,6 +77,34 @@ class AntigravityBridge:
         bin_path = Path(self.config.agy_bin)
         return bin_path.is_file() and os.access(bin_path, os.X_OK)
 
+    def get_session_id(self) -> str | None:
+        """Reads the persistent session ID if available."""
+        try:
+            if self.config.session_file.is_file():
+                sid = self.config.session_file.read_text(encoding="utf-8").strip()
+                return sid if sid else None
+        except Exception as e:
+            logger.warning(f"Failed to read session file: {e}")
+        return None
+
+    def save_session_id(self, session_id: str) -> None:
+        """Saves the conversation session ID to disk."""
+        try:
+            self.config.session_file.parent.mkdir(parents=True, exist_ok=True)
+            self.config.session_file.write_text(session_id.strip(), encoding="utf-8")
+            logger.info(f"Persisted active Antigravity session ID: {session_id.strip()}")
+        except Exception as e:
+            logger.warning(f"Failed to save session ID: {e}")
+
+    def clear_session(self) -> None:
+        """Clears the persisted session ID."""
+        try:
+            if self.config.session_file.is_file():
+                self.config.session_file.unlink()
+                logger.info("Cleared Antigravity session ID.")
+        except Exception as e:
+            logger.warning(f"Failed to delete session file: {e}")
+
     def query(
         self,
         image_path: Path,
@@ -97,6 +126,7 @@ class AntigravityBridge:
         prompt = build_antigravity_prompt(image_path, custom_instruction, profile_summary)
         timeout_sec = timeout or self.config.agy_timeout
 
+        session_id = self.get_session_id()
         cmd = [
             self.config.agy_bin,
             "-p", prompt,
@@ -105,6 +135,9 @@ class AntigravityBridge:
             "--effort", self.config.agy_effort,
             "--add-dir", str(self.config.ai_job_search_dir),
         ]
+        if session_id:
+            cmd.extend(["--conversation", session_id])
+            logger.info(f"Attaching query to existing session: {session_id}")
 
         logger.info(f"Dispatching query to Antigravity CLI (timeout: {timeout_sec}s)...")
         try:
@@ -127,11 +160,15 @@ class AntigravityBridge:
                 response_text = (data.get("response") or "").strip()
                 duration = float(data.get("duration_seconds", 0.0))
                 usage = data.get("usage", {})
+                active_session_id = data.get("conversation_id") or session_id
+                if active_session_id:
+                    self.save_session_id(active_session_id)
                 
                 if status == "SUCCESS":
                     return AntigravityResponse(
                         success=True,
                         text=response_text,
+                        conversation_id=active_session_id,
                         duration_seconds=duration,
                         input_tokens=usage.get("input_tokens", 0),
                         output_tokens=usage.get("output_tokens", 0),
@@ -141,6 +178,7 @@ class AntigravityBridge:
                     return AntigravityResponse(
                         success=False,
                         text=response_text,
+                        conversation_id=active_session_id,
                         duration_seconds=duration,
                         error_message=err,
                     )
@@ -149,6 +187,7 @@ class AntigravityBridge:
                 return AntigravityResponse(
                     success=True,
                     text=stdout_text,
+                    conversation_id=session_id,
                 )
 
         except subprocess.TimeoutExpired:

@@ -27,6 +27,7 @@ class OrthoConfig:
     agy_bin: str = field(init=False)
     agy_timeout: int = int(os.getenv("ORTHO_AGY_TIMEOUT", "120"))
     agy_effort: str = os.getenv("ORTHO_AGY_EFFORT", "low")
+    session_file: Path = field(init=False)
     
     # UI & Particles
     target_fps: int = 60
@@ -47,6 +48,11 @@ class OrthoConfig:
         else:
             resolved_agy = shutil.which("agy") or str(Path.home() / ".local" / "bin" / "agy")
         object.__setattr__(self, "agy_bin", resolved_agy)
+
+        # Persistent Antigravity session ID file
+        session_file_env = os.getenv("ORTHO_SESSION_FILE")
+        resolved_session = Path(session_file_env) if session_file_env else (self.ortho_dir / ".session_id")
+        object.__setattr__(self, "session_file", resolved_session)
 
 
 DEFAULT_CONFIG = OrthoConfig()

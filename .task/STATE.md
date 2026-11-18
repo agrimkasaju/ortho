@@ -32,3 +32,9 @@
   - Built `pyproject.toml` and documentation `README.md` adhering to `readme-standard`.
   - Staged and committed initial release into Git (`08c2447`).
   - 17/17 tests passing cleanly.
+- **Milestone 6: Single-Session Query Persistence & Process Lifecycle** [DONE]
+  - Persisted Antigravity conversation ID in `.session_id` using `--conversation <id>` in `AntigravityBridge`.
+  - Consolidated all sequential Ctrl+Alt+O screenshot queries into a single continuous Antigravity session.
+  - Implemented single-shot process teardown for `--trigger` to eliminate process accumulation in COSMIC/Wayland.
+  - Added PID lockfile management in `/dev/shm/ortho.pid` and CLI flags `--reset-session` and `--session-id`.
+  - 20/20 unit tests passing cleanly.

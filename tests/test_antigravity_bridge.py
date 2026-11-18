@@ -73,3 +73,62 @@ def test_bridge_successful_query(mock_run, tmp_path):
     assert resp.duration_seconds == 1.45
     assert resp.input_tokens == 500
     assert resp.output_tokens == 40
+
+
+def test_session_id_persistence(tmp_path):
+    session_file = tmp_path / "test_session.id"
+    cfg = OrthoConfig()
+    object.__setattr__(cfg, "session_file", session_file)
+    bridge = AntigravityBridge(config=cfg)
+
+    # Initial state
+    assert bridge.get_session_id() is None
+
+    # Save session ID
+    test_id = "test-session-uuid-12345"
+    bridge.save_session_id(test_id)
+    assert bridge.get_session_id() == test_id
+    assert session_file.read_text().strip() == test_id
+
+    # Clear session ID
+    bridge.clear_session()
+    assert bridge.get_session_id() is None
+    assert not session_file.exists()
+
+
+@patch("subprocess.run")
+def test_bridge_resumes_conversation_session(mock_run, tmp_path):
+    fake_img = tmp_path / "test.png"
+    fake_img.write_bytes(b"\x89PNG\r\n\x1a\n")
+
+    session_file = tmp_path / "active_session.id"
+    session_file.write_text("existing-conv-id-999")
+
+    cfg = OrthoConfig()
+    object.__setattr__(cfg, "session_file", session_file)
+    bridge = AntigravityBridge(config=cfg)
+
+    fake_json_output = json.dumps({
+        "status": "SUCCESS",
+        "conversation_id": "existing-conv-id-999",
+        "response": "Continuing in same session.",
+        "duration_seconds": 1.10,
+        "usage": {"input_tokens": 300, "output_tokens": 20}
+    })
+
+    mock_run.return_value = MagicMock(
+        returncode=0,
+        stdout=fake_json_output,
+        stderr=""
+    )
+
+    resp = bridge.query(fake_img)
+
+    assert resp.success is True
+    assert resp.conversation_id == "existing-conv-id-999"
+
+    # Verify --conversation was in the command arguments
+    call_args = mock_run.call_args[0][0]
+    assert "--conversation" in call_args
+    conv_idx = call_args.index("--conversation")
+    assert call_args[conv_idx + 1] == "existing-conv-id-999"

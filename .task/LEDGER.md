@@ -17,3 +17,8 @@
   - Integrated inline custom prompt bar directly inside the floating action bar.
   - Styled response text container and HUD card with elevated translucency (alpha ~0.48 - 0.68) to harmoniously match the floating 3D Ultron particle lattice while preserving text legibility.
   - Committed in git commits `de66c37` and `d4d114c`.
+- Completed Milestone 6: Single-Session Query Persistence & Process Lifecycle.
+  - Bound all Ortho queries to a single persistent conversation session via `--conversation <id>` stored in `.session_id`.
+  - Added single-shot process teardown and `/dev/shm/ortho.pid` lock management for `--trigger` mode.
+  - Added `--reset-session` and `--session-id` CLI utilities.
+  - 20/20 unit tests passing.
