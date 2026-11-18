@@ -28,7 +28,7 @@ logger = logging.getLogger("ortho.ui.snipping_canvas")
 
 
 class SnippingCanvas(QWidget):
-    snip_confirmed = pyqtSignal(tuple)  # (x1, y1, x2, y2)
+    snip_confirmed = pyqtSignal(tuple, str)  # (x1, y1, x2, y2), prompt_text
     copy_requested = pyqtSignal(tuple)  # (x1, y1, x2, y2)
     dismissed = pyqtSignal()
 
@@ -226,9 +226,10 @@ class SnippingCanvas(QWidget):
             self.copy_requested.emit(self._get_current_box())
         self.close()
 
-    def _on_ask_ortho_action(self):
+    def _on_ask_ortho_action(self, prompt: str = ""):
         if self.selection.is_valid():
-            self.snip_confirmed.emit(self._get_current_box())
+            user_prompt = prompt or self.action_bar.input_prompt.text().strip()
+            self.snip_confirmed.emit(self._get_current_box(), user_prompt)
         self.close()
 
     def _on_cancel_action(self):

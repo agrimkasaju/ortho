@@ -21,10 +21,24 @@ def test_action_bar_creation(qapp):
     bar = ActionBar()
     assert bar.btn_copy.text() == "📋 Copy Image"
     assert bar.btn_ask.text() == "✨ Ask Ortho"
+    assert bar.input_prompt is not None
     screen_rect = QRect(0, 0, 1920, 1080)
     selection_rect = QRect(100, 100, 300, 200)
     bar.update_position(selection_rect, screen_rect)
     assert bar.isVisible() is True
+
+
+def test_action_bar_prompt_submission(qapp):
+    from ortho.ui.action_bar import ActionBar
+    bar = ActionBar()
+    bar.input_prompt.setText("Explain this code error")
+
+    received = []
+    bar.ask_ortho_clicked.connect(lambda p: received.append(p))
+    bar._on_ask()
+
+    assert len(received) == 1
+    assert received[0] == "Explain this code error"
 
 
 def test_overlay_window_lifecycle(qapp):

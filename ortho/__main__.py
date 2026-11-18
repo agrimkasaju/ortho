@@ -93,7 +93,7 @@ class OrthoApp:
                 lambda box, sc=screen_crop: self._handle_copy_image(box, sc)
             )
             canvas.snip_confirmed.connect(
-                lambda box, sc=screen_crop, s=screen: self._handle_ask_ortho(box, sc, s)
+                lambda box, prompt, sc=screen_crop, s=screen: self._handle_ask_ortho(box, sc, s, prompt)
             )
             canvas.dismissed.connect(self._close_all_canvases)
             canvas.showFullScreen()
@@ -106,9 +106,15 @@ class OrthoApp:
         ClipboardHelper.copy_image(cropped)
         self._close_all_canvases()
 
-    def _handle_ask_ortho(self, box: Tuple[int, int, int, int], screen_crop: Image.Image, screen):
+    def _handle_ask_ortho(
+        self,
+        box: Tuple[int, int, int, int],
+        screen_crop: Image.Image,
+        screen,
+        custom_prompt: str = "",
+    ):
         """Crops selected region, spawns 3D Ultron overlay on the snipped monitor, and dispatches to Antigravity CLI."""
-        logger.info(f"Processing region {box} via Antigravity on {screen.name()}...")
+        logger.info(f"Processing region {box} via Antigravity on {screen.name()} with prompt: '{custom_prompt}'...")
         cropped = self.grabber.crop_region(screen_crop, box)
         snip_path = self.grabber.save_image_to_shm(cropped, self.config.snip_screenshot_path)
 
@@ -126,12 +132,17 @@ class OrthoApp:
             box[3] + s_geo.y(),
         )
         self.active_overlay.position_near(global_box, screen_rect)
-        self.active_overlay.set_loading("Inspecting snip via Antigravity...")
+        loading_msg = f"Prompt: \"{custom_prompt}\"\n\nReasoning via Antigravity..." if custom_prompt else "Inspecting snip via Antigravity..."
+        self.active_overlay.set_loading(loading_msg)
 
         # Launch Antigravity in background thread so UI stays responsive at 60 FPS
         def worker():
             profile_context = self.profile_loader.get_raw_profile()
-            response = self.bridge.query(snip_path, profile_summary=profile_context)
+            response = self.bridge.query(
+                snip_path,
+                custom_instruction=custom_prompt,
+                profile_summary=profile_context,
+            )
             self.signals.antigravity_finished.emit(response)
 
         threading.Thread(target=worker, daemon=True).start()
