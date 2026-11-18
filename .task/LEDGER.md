@@ -10,10 +10,13 @@
 - Completed Milestone 3: 3D Ultron OpenGL Neural Visualizer & HUD.
 - Completed Milestone 4: Context Engine & Storytelling Guardrails.
 - Completed Milestone 5: Orion Actions Integration & End-to-End Delivery.
-- Investigated user feedback:
-  - Fixed black screen caused by `cosmic-screenshot` filename parsing.
-  - Fixed 90s timeout by configuring `--effort low` and removing `--mode plan`.
-  - Investigated multi-monitor targeting: on Wayland, `QCursor.pos()` returns `(0, 0)` for background processes, locking focus to HDMI `DP-7`.
-  - Upgraded Ortho to span dedicated fullscreen snipping canvases across **all connected monitors** simultaneously (`eDP-1` laptop screen + `DP-7` HDMI monitor).
-  - Users can now click and drag on whichever screen they are working on with zero monitor mismatch.
-  - Committed in git commit `fe9769d`.
+- Implemented user-requested features:
+  - Fixed black screen on Wayland via `cosmic-screenshot` stdout parsing.
+  - Reduced latency to 12.07s via `--effort low`.
+  - Upgraded to simultaneous multi-monitor canvas spanning across all connected screens (`eDP-1` laptop display + `DP-7` HDMI display).
+  - Integrated inline custom prompt bar directly inside the floating action bar attached to the active snip box:
+    - Auto-focuses on mouse release so users can immediately type.
+    - Pressing Enter or clicking `[✨ Ask Ortho]` sends the custom prompt with the cropped image.
+    - Leaving empty runs automatic full-context analysis.
+  - Added unit test `test_action_bar_prompt_submission` (18/18 tests passing).
+  - Committed in git commit `de66c37`.

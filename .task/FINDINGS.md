@@ -18,6 +18,10 @@
 - **Wayland Global Pointer Isolation:**
   - Under Wayland, unfocused background processes cannot query global cursor coordinates via `QCursor.pos()` (it defaults to `(0, 0)` on the primary display).
   - Attempting to single-target a screen based on `QCursor.pos()` caused Ortho to default to the HDMI monitor (`DP-7`).
-  - **Resolution:** Ortho now spawns a dedicated fullscreen `SnippingCanvas` across **every connected monitor** (`eDP-1` and `DP-7`) simultaneously. Both monitors freeze and dim at the exact same moment. The user can click and drag on whichever monitor they are currently looking at, and closing/cancelling on either monitor dismisses both.
+  - **Resolution:** Ortho spawns a dedicated fullscreen `SnippingCanvas` across **every connected monitor** (`eDP-1` and `DP-7`) simultaneously. Both monitors freeze and dim at the exact same moment. The user can click and drag on whichever monitor they are currently looking at.
+- **Pre-Execution Prompting UX:**
+  - Added an auto-focused `QLineEdit` prompt bar directly inside the floating `ActionBar` attached to the snip box.
+  - Users can drag a box and immediately type a prompt (e.g., *"Focus on C++ concurrency under 180 chars"* or *"Explain the race condition on line 24"*) and press `Enter`.
+  - Leaving it empty defaults to intelligent auto-analysis mode.
 - **Antigravity CLI Latency:**
   - Removing `--mode plan` and configuring `--effort low` reduced inference duration from a 90s+ timeout down to **12.07s** for full multimodal vision.
