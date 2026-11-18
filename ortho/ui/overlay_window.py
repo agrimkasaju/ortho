@@ -106,8 +106,8 @@ class OverlayWindow(QWidget):
                 font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
             }
             #hudCard {
-                background-color: rgba(10, 16, 26, 0.94);
-                border: 1px solid rgba(0, 229, 255, 0.45);
+                background-color: rgba(10, 16, 26, 0.68);
+                border: 1px solid rgba(0, 229, 255, 0.40);
                 border-radius: 10px;
             }
             #titleLabel {
@@ -136,11 +136,11 @@ class OverlayWindow(QWidget):
                 color: #FF5252;
             }
             #responseEdit {
-                background-color: rgba(6, 10, 18, 0.85);
+                background-color: rgba(6, 10, 18, 0.48);
                 color: #ECEFF1;
                 font-size: 13px;
                 line-height: 1.5;
-                border: 1px solid rgba(0, 229, 255, 0.2);
+                border: 1px solid rgba(0, 229, 255, 0.25);
                 border-radius: 6px;
                 padding: 8px;
             }

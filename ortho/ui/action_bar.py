@@ -46,12 +46,12 @@ class ActionBar(QWidget):
 
         self.setStyleSheet("""
             QWidget {
-                background-color: rgba(10, 16, 26, 0.94);
+                background-color: rgba(10, 16, 26, 0.72);
                 border: 1px solid rgba(0, 229, 255, 0.45);
                 border-radius: 6px;
             }
             QLineEdit {
-                background-color: rgba(6, 10, 18, 0.9);
+                background-color: rgba(6, 10, 18, 0.50);
                 color: #FFFFFF;
                 font-family: 'Inter', 'Segoe UI', sans-serif;
                 font-size: 12px;
