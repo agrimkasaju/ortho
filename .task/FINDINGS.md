@@ -6,10 +6,17 @@
 - Added `pynput`, `pyopengl`, `evdev`, and `python-xlib` via `uv pip install`.
 - `agy` CLI binary is available on PATH (`/home/grim/.local/bin/agy`) and executes non-interactively via:
   ```bash
-  agy -p "<prompt>" --output-format json --dangerously-skip-permissions
+  agy -p "<prompt>" --output-format json --dangerously-skip-permissions --effort low
   ```
-- Empirically confirmed that `agy` can inspect in-memory images saved to `/dev/shm` via its built-in `read_file` tool, running in ~2.4s for text and ~23s for full multimodal image analysis without consuming raw Gemini API tokens (utilizing Antigravity session allotment).
 
-## 2. Windowing & Snipping Semantics
-- Linux compositors (COSMIC / Wayland) require screen grabs before mapping fullscreen translucent windows to avoid self-occlusion.
-- `/dev/shm` (RAM-backed `tmpfs`) allows instantaneous inter-process image exchange between Python and `agy` without spinning mechanical disks or writing flash storage.
+## 2. Windowing & Snipping Semantics on COSMIC Wayland
+- **Compositor Shortcuts:** Pop!_OS COSMIC uses Rusty Object Notation (`.ron`) config files in `~/.config/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom` instead of GNOME `gsettings`. Adding `Ctrl+Alt+O` triggers `/home/grim/Downloads/ortho/bin/ortho-trigger` globally across all native Wayland windows.
+- **Screen Capture Fallback Bug & Resolution:**
+  - `mss` on Wayland captures the empty/black XWayland root surface.
+  - `cosmic-screenshot --save-dir /dev/shm` outputs a dynamic timestamped filename printed to `stdout` (e.g. `/dev/shm/Screenshot_...png`).
+  - Parsing `res.stdout.strip()` directly captures the real, multi-monitor desktop image across all windows in **0.65s** with full color and dynamic range.
+- **Multi-Monitor Geometry Matching:**
+  - The multi-monitor desktop (`3627x1080` spanning `DP-7` and `eDP-1`) is cropped to the geometry of the active monitor where the mouse cursor is located (`QGuiApplication.screenAt(QCursor.pos())`).
+  - The `SnippingCanvas` opens 1:1 pixel-perfect on that monitor.
+- **Antigravity CLI Latency:**
+  - Removing `--mode plan` and configuring `--effort low` reduced inference duration from a 90s+ timeout down to **12.07s** for full multimodal vision.
