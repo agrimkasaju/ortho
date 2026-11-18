@@ -170,19 +170,13 @@ class OrthoApp:
         threading.Thread(target=worker, daemon=True).start()
 
     def _on_antigravity_finished(self, response: AntigravityResponse):
-        """Handles response on main thread, validates storytelling formula, and updates HUD."""
+        """Handles response on main thread and updates HUD with the complete output."""
         if not self.active_overlay:
             return
 
         if response.success:
             raw_text = response.text.strip()
-            # Enforce validation & compression if it looks like a short-answer question
-            if len(raw_text) > 200 and ("experience" in raw_text.lower() or "c++" in raw_text.lower()):
-                final_text = StorytellingValidator.compress_text(raw_text, max_chars=200)
-            else:
-                final_text = raw_text
-
-            self.active_overlay.set_response(final_text)
+            self.active_overlay.set_response(raw_text)
         else:
             self.active_overlay.set_error(response.error_message or "Antigravity query failed")
 

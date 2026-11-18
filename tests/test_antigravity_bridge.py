@@ -132,3 +132,14 @@ def test_bridge_resumes_conversation_session(mock_run, tmp_path):
     assert "--conversation" in call_args
     conv_idx = call_args.index("--conversation")
     assert call_args[conv_idx + 1] == "existing-conv-id-999"
+
+
+def test_bridge_uses_high_effort_and_extended_timeout():
+    cfg = OrthoConfig()
+    assert cfg.agy_effort == "high"
+    assert cfg.agy_timeout == 300
+
+    bridge = AntigravityBridge(config=cfg)
+    assert bridge.config.agy_effort == "high"
+    assert bridge.config.agy_timeout == 300
+

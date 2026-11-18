@@ -25,8 +25,8 @@ class OrthoConfig:
     
     # Antigravity CLI
     agy_bin: str = field(init=False)
-    agy_timeout: int = int(os.getenv("ORTHO_AGY_TIMEOUT", "120"))
-    agy_effort: str = os.getenv("ORTHO_AGY_EFFORT", "low")
+    agy_timeout: int = int(os.getenv("ORTHO_AGY_TIMEOUT", "300"))
+    agy_effort: str = os.getenv("ORTHO_AGY_EFFORT", "high")
     session_file: Path = field(init=False)
     
     # UI & Particles

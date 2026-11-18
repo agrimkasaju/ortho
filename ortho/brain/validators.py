@@ -75,4 +75,12 @@ class StorytellingValidator:
             if accum:
                 return " ".join(accum)
 
-        return compressed[:max_chars].rstrip()
+        # Break cleanly on word boundary rather than cutting mid-word
+        if len(compressed) > max_chars:
+            truncated = compressed[:max_chars]
+            last_space = truncated.rfind(" ")
+            if last_space > 0:
+                return truncated[:last_space].rstrip()
+            return truncated.rstrip()
+
+        return compressed
