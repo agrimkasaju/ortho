@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ortho"
+version = "0.1.0"
+description = "Pointer-Centric 3D Neural Desktop Companion & Snipping Intelligence"
+authors = [
+    { name = "Agrim Kasaju", email = "agrimkasaju@cmail.carleton.ca" }
+]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "PyQt6>=6.5.0",
+    "PyOpenGL>=3.1.7",
+    "pynput>=1.7.6",
+    "Pillow>=9.0.0",
+    "mss>=9.0.0",
+    "numpy>=1.23.0"
+]
+
+[project.scripts]
+ortho = "ortho.__main__:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
