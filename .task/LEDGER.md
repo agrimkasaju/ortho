@@ -10,13 +10,10 @@
 - Completed Milestone 3: 3D Ultron OpenGL Neural Visualizer & HUD.
 - Completed Milestone 4: Context Engine & Storytelling Guardrails.
 - Completed Milestone 5: Orion Actions Integration & End-to-End Delivery.
-- Implemented user-requested features:
+- Refinements applied:
   - Fixed black screen on Wayland via `cosmic-screenshot` stdout parsing.
   - Reduced latency to 12.07s via `--effort low`.
   - Upgraded to simultaneous multi-monitor canvas spanning across all connected screens (`eDP-1` laptop display + `DP-7` HDMI display).
-  - Integrated inline custom prompt bar directly inside the floating action bar attached to the active snip box:
-    - Auto-focuses on mouse release so users can immediately type.
-    - Pressing Enter or clicking `[✨ Ask Ortho]` sends the custom prompt with the cropped image.
-    - Leaving empty runs automatic full-context analysis.
-  - Added unit test `test_action_bar_prompt_submission` (18/18 tests passing).
-  - Committed in git commit `de66c37`.
+  - Integrated inline custom prompt bar directly inside the floating action bar.
+  - Styled response text container and HUD card with elevated translucency (alpha ~0.48 - 0.68) to harmoniously match the floating 3D Ultron particle lattice while preserving text legibility.
+  - Committed in git commits `de66c37` and `d4d114c`.

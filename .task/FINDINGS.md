@@ -21,7 +21,9 @@
   - **Resolution:** Ortho spawns a dedicated fullscreen `SnippingCanvas` across **every connected monitor** (`eDP-1` and `DP-7`) simultaneously. Both monitors freeze and dim at the exact same moment. The user can click and drag on whichever monitor they are currently looking at.
 - **Pre-Execution Prompting UX:**
   - Added an auto-focused `QLineEdit` prompt bar directly inside the floating `ActionBar` attached to the snip box.
-  - Users can drag a box and immediately type a prompt (e.g., *"Focus on C++ concurrency under 180 chars"* or *"Explain the race condition on line 24"*) and press `Enter`.
-  - Leaving it empty defaults to intelligent auto-analysis mode.
+  - Users can drag a box and immediately type a prompt and press `Enter`.
+- **Translucent Glassmorphism:**
+  - Adjusted `#hudCard` background alpha to `0.68` (`rgba(10, 16, 26, 0.68)`) and text response area `#responseEdit` alpha to `0.48` (`rgba(6, 10, 18, 0.48)`).
+  - Matches the ethereal, floating aesthetic of the 3D Ultron particle lattice while maintaining high text contrast and legibility.
 - **Antigravity CLI Latency:**
   - Removing `--mode plan` and configuring `--effort low` reduced inference duration from a 90s+ timeout down to **12.07s** for full multimodal vision.
