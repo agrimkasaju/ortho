@@ -73,21 +73,46 @@ class SnippingCanvas(QWidget):
         qimg.loadFromData(buf.getvalue(), "PNG")
         return QPixmap.fromImage(qimg)
 
+    def get_physical_box(self) -> Tuple[int, int, int, int]:
+        """Maps the current normalized logical selection box to physical image coordinates."""
+        r = self.selection.normalized()
+        win_w = max(1, self.width())
+        win_h = max(1, self.height())
+        scale_x = self.full_image.width / win_w
+        scale_y = self.full_image.height / win_h
+        return (
+            int(round(r.x() * scale_x)),
+            int(round(r.y() * scale_y)),
+            int(round((r.x() + r.width()) * scale_x)),
+            int(round((r.y() + r.height()) * scale_y)),
+        )
+
     def paintEvent(self, event: QPaintEvent):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        # 1. Base full screenshot
-        painter.drawPixmap(0, 0, self.pixmap)
+        win_w = max(1, self.width())
+        win_h = max(1, self.height())
+        scale_x = self.pixmap.width() / win_w
+        scale_y = self.pixmap.height() / win_h
+
+        # 1. Base full screenshot scaled cleanly to the full window rectangle
+        painter.drawPixmap(self.rect(), self.pixmap)
 
         # 2. Semi-transparent dark overlay (40% tint)
         tint = QColor(0, 0, 0, 110)
         painter.fillRect(self.rect(), tint)
 
-        # 3. Un-tint the active selection area by redrawing that slice from raw pixmap
+        # 3. Un-tint the active selection area by redrawing that exact slice from raw pixmap
         if self.selection.is_valid():
             r = self.selection.normalized()
-            painter.drawPixmap(r, self.pixmap, r)
+            source_r = QRect(
+                int(round(r.x() * scale_x)),
+                int(round(r.y() * scale_y)),
+                int(round(r.width() * scale_x)),
+                int(round(r.height() * scale_y)),
+            )
+            painter.drawPixmap(r, self.pixmap, source_r)
 
             # Draw cyan border
             pen = QPen(QColor("#00E5FF"))
@@ -219,7 +244,7 @@ class SnippingCanvas(QWidget):
 
     def _get_current_box(self) -> Tuple[int, int, int, int]:
         r = self.selection.normalized()
-        return (r.left(), r.top(), r.right(), r.bottom())
+        return (r.x(), r.y(), r.x() + r.width(), r.y() + r.height())
 
     def _on_copy_action(self):
         if self.selection.is_valid():

@@ -100,15 +100,40 @@ class OrthoApp:
         self.current_full_image = self.grabber.capture_full_desktop()
 
         screens = QGuiApplication.screens()
+        if not screens:
+            logger.warning("No screens detected by Qt.")
+            return
+
+        min_x = min(s.geometry().x() for s in screens)
+        min_y = min(s.geometry().y() for s in screens)
+        max_x = max(s.geometry().x() + s.geometry().width() for s in screens)
+        max_y = max(s.geometry().y() + s.geometry().height() for s in screens)
+        virtual_w = max(1, max_x - min_x)
+        virtual_h = max(1, max_y - min_y)
+
+        img_w, img_h = self.current_full_image.size
+        scale_x = img_w / virtual_w
+        scale_y = img_h / virtual_h
+
         for screen in screens:
             s_geo = screen.geometry()
-            # Crop the exact region corresponding to this monitor from the virtual desktop
-            crop_box = (s_geo.x(), s_geo.y(), s_geo.x() + s_geo.width(), s_geo.y() + s_geo.height())
+            # Map logical screen coordinates into physical image coordinates
+            px1 = int(round((s_geo.x() - min_x) * scale_x))
+            py1 = int(round((s_geo.y() - min_y) * scale_y))
+            px2 = int(round((s_geo.x() + s_geo.width() - min_x) * scale_x))
+            py2 = int(round((s_geo.y() + s_geo.height() - min_y) * scale_y))
+
+            px1 = max(0, min(img_w, px1))
+            py1 = max(0, min(img_h, py1))
+            px2 = max(px1 + 1, min(img_w, px2))
+            py2 = max(py1 + 1, min(img_h, py2))
+
+            crop_box = (px1, py1, px2, py2)
             screen_crop = self.grabber.crop_region(self.current_full_image, crop_box)
 
             canvas = SnippingCanvas(screen_crop, target_screen=screen)
             canvas.copy_requested.connect(
-                lambda box, sc=screen_crop: self._handle_copy_image(box, sc)
+                lambda box, sc=screen_crop, s=screen: self._handle_copy_image(box, sc, s)
             )
             canvas.snip_confirmed.connect(
                 lambda box, prompt, sc=screen_crop, s=screen: self._handle_ask_ortho(box, sc, s, prompt)
@@ -117,10 +142,23 @@ class OrthoApp:
             canvas.showFullScreen()
             self.active_canvases.append(canvas)
 
-    def _handle_copy_image(self, box: Tuple[int, int, int, int], screen_crop: Image.Image):
+    def _handle_copy_image(self, box: Tuple[int, int, int, int], screen_crop: Image.Image, screen=None):
         """Crops selected region and copies PNG bytes directly to system clipboard."""
         logger.info(f"Copying region {box} to clipboard...")
-        cropped = self.grabber.crop_region(screen_crop, box)
+        if screen:
+            s_geo = screen.geometry()
+            scale_x = screen_crop.width / max(1, s_geo.width())
+            scale_y = screen_crop.height / max(1, s_geo.height())
+            phys_box = (
+                int(round(box[0] * scale_x)),
+                int(round(box[1] * scale_y)),
+                int(round(box[2] * scale_x)),
+                int(round(box[3] * scale_y)),
+            )
+        else:
+            phys_box = box
+
+        cropped = self.grabber.crop_region(screen_crop, phys_box)
         ClipboardHelper.copy_image(cropped)
         self._close_all_canvases()
         if self.single_shot:
@@ -135,7 +173,17 @@ class OrthoApp:
     ):
         """Crops selected region, spawns 3D Ultron overlay on the snipped monitor, and dispatches to Antigravity CLI."""
         logger.info(f"Processing region {box} via Antigravity on {screen.name()} with prompt: '{custom_prompt}'...")
-        cropped = self.grabber.crop_region(screen_crop, box)
+        s_geo = screen.geometry()
+        scale_x = screen_crop.width / max(1, s_geo.width())
+        scale_y = screen_crop.height / max(1, s_geo.height())
+        phys_box = (
+            int(round(box[0] * scale_x)),
+            int(round(box[1] * scale_y)),
+            int(round(box[2] * scale_x)),
+            int(round(box[3] * scale_y)),
+        )
+
+        cropped = self.grabber.crop_region(screen_crop, phys_box)
         snip_path = self.grabber.save_image_to_shm(cropped, self.config.snip_screenshot_path)
 
         screen_rect = screen.availableGeometry()
