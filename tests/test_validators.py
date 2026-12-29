@@ -63,3 +63,26 @@ def test_validator_compression():
     assert len(compressed) <= 200
     assert "CPU scheduling simulator" in compressed
     assert "POSIX threads" in compressed
+
+
+def test_validator_outreach_bounds_openers_and_metrics():
+    ok_bounds, n_short = StorytellingValidator.validate_char_bounds("Hi Priya, short note.", min_chars=200, max_chars=300)
+    assert ok_bounds is False
+    assert n_short < 200
+
+    good_note = (
+        "Hi Priya, I'm an ambitious systems student who builds projects end to end instead of waiting around. "
+        "I trained my own wake-word model for an edge voice assistant I shipped, and I'd love to hear how your AGI team works."
+    )
+    assert 200 <= len(good_note) <= 300
+    assert StorytellingValidator.validate_outreach_draft(good_note, is_followup=False, min_chars=200, max_chars=300) == []
+
+    bad_note = (
+        "Hi Priya, I am a Computer Systems Engineering student at Carleton University and work at Lumentum "
+        "where I automated 50+ suites and cut runtime by 35% using cutting-edge synergy on 10 devices."
+    )
+    violations = StorytellingValidator.validate_outreach_draft(bad_note, is_followup=False, min_chars=200, max_chars=300)
+    assert any("too short" in v.lower() for v in violations)
+    assert any("generic" in v.lower() for v in violations)
+    assert any("buzzwords" in v.lower() for v in violations)
+    assert any("at most 1 metric" in v.lower() for v in violations)

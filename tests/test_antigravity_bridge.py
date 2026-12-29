@@ -134,12 +134,75 @@ def test_bridge_resumes_conversation_session(mock_run, tmp_path):
     assert call_args[conv_idx + 1] == "existing-conv-id-999"
 
 
-def test_bridge_uses_high_effort_and_extended_timeout():
+def test_bridge_uses_hydrogen_medium_model_and_extended_timeout():
     cfg = OrthoConfig()
-    assert cfg.agy_effort == "high"
+    assert cfg.agy_model == "gemini-4-hydrogen-medium"
+    assert cfg.agy_effort == "medium"
     assert cfg.agy_timeout == 300
 
     bridge = AntigravityBridge(config=cfg)
-    assert bridge.config.agy_effort == "high"
+    assert bridge.config.agy_model == "gemini-4-hydrogen-medium"
+    assert bridge.config.agy_effort == "medium"
     assert bridge.config.agy_timeout == 300
+
+
+def test_build_antigravity_prompt_text_only_follow_up():
+    prompt = build_antigravity_prompt(
+        image_path=None,
+        custom_instruction="Make that under 180 characters.",
+        profile_summary="Candidate: Agrim Kasaju",
+        is_follow_up=True,
+    )
+    assert "read_file" not in prompt
+    assert "FOLLOW-UP IN ACTIVE SESSION" in prompt
+    assert "Make that under 180 characters." in prompt
+    assert "CANDIDATE MASTER PROFILE CONTEXT" not in prompt
+
+
+@patch("subprocess.run")
+def test_bridge_text_only_follow_up_with_explicit_session_id(mock_run, tmp_path):
+    session_file = tmp_path / "legacy.id"
+    cfg = OrthoConfig(data_dir=tmp_path / "data")
+    object.__setattr__(cfg, "session_file", session_file)
+    bridge = AntigravityBridge(config=cfg)
+
+    mock_run.return_value = MagicMock(
+        returncode=0,
+        stdout=json.dumps({
+            "status": "SUCCESS",
+            "conversation_id": "explicit-conv-42",
+            "response": "Tightened response under 180 chars.",
+            "duration_seconds": 0.9,
+            "usage": {"input_tokens": 120, "output_tokens": 15},
+        }),
+        stderr="",
+    )
+
+    resp = bridge.query(
+        image_path=None,
+        custom_instruction="Tighten to 180 chars.",
+        session_id="explicit-conv-42",
+        use_legacy_session=False,
+        is_follow_up=True,
+    )
+
+    assert resp.success is True
+    assert resp.conversation_id == "explicit-conv-42"
+    assert not session_file.exists()
+
+    call_args = mock_run.call_args[0][0]
+    assert "--model" in call_args
+    assert call_args[call_args.index("--model") + 1] == "gemini-4-hydrogen-medium"
+    assert "--effort" in call_args
+    assert call_args[call_args.index("--effort") + 1] == "medium"
+    assert "--conversation" in call_args
+    assert call_args[call_args.index("--conversation") + 1] == "explicit-conv-42"
+
+
+def test_bridge_rejects_empty_image_and_prompt():
+    bridge = AntigravityBridge()
+    resp = bridge.query(image_path=None, custom_instruction="   ")
+    assert resp.success is False
+    assert "required" in (resp.error_message or "").lower()
+
 

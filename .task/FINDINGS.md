@@ -27,3 +27,12 @@
   - Matches the ethereal, floating aesthetic of the 3D Ultron particle lattice while maintaining high text contrast and legibility.
 - **Antigravity CLI Latency:**
   - Removing `--mode plan` and configuring `--effort low` reduced inference duration from a 90s+ timeout down to **12.07s** for full multimodal vision.
+
+## 3. Offscreen Qt & Single-Instance IPC Findings (2026-11-27)
+- **`UltronGLWidget` Offscreen Guard:** `QOpenGLWidget` aborts under `QT_QPA_PLATFORM=offscreen` when `initializeGL()` invokes PyOpenGL without a valid GL context; guarding `initializeGL()` / `paintGL()` and stopping the 60 FPS timer when `offscreen` or context is invalid avoids test crashes.
+- **Timer Lifetime Safety:** `QTimer.singleShot(0, lambda: ...)` inside `OverlayWindow` can outlive a closed window across sequential Qt event loops and raise `RuntimeError: wrapped C/C++ object ... has been deleted` (triggering Qt `abort()`). Binding a parented single-shot `QTimer(self)` cleanly cancels pending scroll callbacks on close.
+- **`QLocalSocket` Thread Affinity:** Creating `QLocalSocket` inside a raw Python `threading.Thread` after Qt GUI initialization aborts Qt's event dispatcher; cross-process `QLocalSocket` clients (`ortho --trigger`) run on the client's main thread and communicate cleanly with `SingleInstanceServer`.
+
+## 4. Antigravity Model Selection Fix (2026-12-01)
+- **Root Cause:** `AntigravityBridge.query()` previously omitted `--model` (`printmode.go: model=""`). After `gemini-3.8-flash` was removed from `agy models`, `agy` resolved `gemini-4-carbon-high`, causing long multi-minute loops instead of quick responses.
+- **Resolution:** Configured `agy_model = "gemini-4-hydrogen-medium"` (`ORTHO_AGY_MODEL`) and `agy_effort = "medium"` (`ORTHO_AGY_EFFORT`) in `OrthoConfig`, and passed `--model` explicitly in `AntigravityBridge.query()`. Verified `agy -p ... --model gemini-4-hydrogen-medium --effort medium --output-format json` succeeds in `1.69s`.

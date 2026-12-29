@@ -58,10 +58,11 @@ Ortho resolves this by acting as an on-demand screen companion. Triggered via a 
                                                        |
                                                        v
                                         +---------------------------------+
-                                        | Glassmorphic Output HUD Card    |
-                                        | - 1-Click Copy Response         |
-                                        | - Exact character count badge   |
-                                        | - Calm ambient drift state      |
+                                        | Glassmorphic Session HUD        |
+                                        | - Multi-turn transcript         |
+                                        | - Follow-up composer & /resume  |
+                                        | - [Screenshot Again] re-snip    |
+                                        | - 1-Click Copy & char counter   |
                                         +---------------------------------+
 ```
 
@@ -87,6 +88,11 @@ Ortho resolves this by acting as an on-demand screen companion. Triggered via a 
 - Quota Isolation: Operates as a local bridge to the `agy` CLI binary (`agy -p ... --output-format json`), using Antigravity subscription and session credits rather than depleting personal API token allotments.
 - Storytelling Guardrails: Enforces the core bullet formula, eliminates parenthetical function call syntax (e.g. forbidding `(pthread_mutex_lock())`), and validates every metric against `MASTER_PROFILE` in `ai_job_search`.
 - Deterministic Compression: Bounded post-validation tightens text under character limits (such as `<= 200` characters for Workday or greenhouse forms) without omitting verified technical mechanisms.
+
+### Interactive Screenshot Sessions & `/resume`
+- **Multi-Turn Session HUD:** After any snip, type follow-up instructions directly in the HUD composer (`Enter` to send, `Shift+Enter` for newline) to continue the same Antigravity `--conversation` without taking a new screenshot.
+- **In-Session Re-Snip:** Click **Screenshot Again** (or press `Ctrl+Alt+O` via single-instance IPC) to hide the HUD, capture another region into the active session, or press `Esc` to return to the session intact.
+- **Codex-Style `/resume` Picker:** Type `/resume` (or `/resume <query>`) inside the HUD composer to browse, filter, archive (`Del`), and resume saved Ortho screenshot sessions stored in `~/.local/share/ortho/sessions.db` alongside persisted snip PNGs. Use `/new` to start a fresh session or `/help` for commands.
 
 ---
 
@@ -124,10 +130,13 @@ To integrate Ortho directly with Pop!_OS or GNOME Settings > Keyboard Shortcuts:
 python -m ortho --trigger
 ```
 
-### Diagnostic Self-Test
-Verify that the Antigravity CLI binary and master profile are correctly discovered:
+### Diagnostic Self-Test & Session CLI
+Verify that the Antigravity CLI binary and master profile are correctly discovered, or manage saved screenshot sessions from the terminal:
 ```bash
 python -m ortho --test
+python -m ortho --list-sessions
+python -m ortho --resume          # Open HUD on most recent saved session
+python -m ortho --resume <id>     # Open HUD on a specific session ID or prefix
 ```
 
 ---
@@ -138,10 +147,11 @@ python -m ortho --test
 ortho/
 |-- ortho/
 |   |-- __init__.py
-|   |-- __main__.py              # Composition root and Qt application lifecycle
-|   |-- config.py                # Configuration and path resolution
+|   |-- __main__.py              # Composition root, session lifecycle, and CLI
+|   |-- config.py                # Configuration, XDG paths, and IPC socket setup
 |   |-- brain/
-|   |   |-- antigravity_bridge.py# Antigravity CLI IPC runner
+|   |   |-- antigravity_bridge.py# Antigravity CLI IPC runner (snip + text turns)
+|   |   |-- session_store.py     # SQLite WAL session catalog and snip PNG store
 |   |   |-- profile_loader.py    # Master profile ingestion
 |   |   |-- validators.py        # Storytelling formula and character validators
 |   |   `-- orion_bridge.py      # Integration with Anubis actions
@@ -150,9 +160,12 @@ ortho/
 |   |   `-- clipboard_helper.py  # Image and text system clipboard bridge
 |   |-- input/
 |   |   `-- hotkey_listener.py   # Global shortcut listener daemon
+|   |-- ipc/
+|   |   `-- single_instance.py   # QLocalServer/QLocalSocket trigger handoff
 |   `-- ui/
 |       |-- action_bar.py        # Floating selection toolbar
-|       |-- overlay_window.py    # Glassmorphic response HUD and controller
+|       |-- overlay_window.py    # Glassmorphic session HUD, composer, and controls
+|       |-- session_picker.py    # Codex-style filterable /resume session picker
 |       |-- selection_box.py     # Resizable selection box geometry
 |       |-- snipping_canvas.py   # Interactive fullscreen capture canvas
 |       |-- ultron_gl_widget.py  # 3D OpenGL neural particle visualizer
@@ -163,6 +176,10 @@ ortho/
 |           `-- synapse.vert     # Synaptic filament line vertex shader
 |-- tests/
 |   |-- test_antigravity_bridge.py
+|   |-- test_session_lifecycle.py
+|   |-- test_session_picker.py
+|   |-- test_session_store.py
+|   |-- test_single_instance_ipc.py
 |   |-- test_snipping_geometry.py
 |   |-- test_ui_components.py
 |   `-- test_validators.py

@@ -1,7 +1,9 @@
 # ORTHO: Runtime State
 
 ## Active Milestone
-**Goal Complete (All 5 Milestones Verified)**
+**Goal Complete (Milestones 1–7 Verified)**
+- Milestone 7 (Interactive Screenshot Session HUD, Re-Snip & `/resume`) implemented and verified with 37/37 automated unit/offscreen tests passing.
+- Remaining live-desktop check (deferred to user): interactive COSMIC Wayland keyboard focus verification on physical compositor.
 
 ## Completed Milestones
 - **Milestone 1: Task Bootstrap & Antigravity Bridge Foundation** [DONE]

@@ -7,3 +7,11 @@ dist/
 build/
 .venv/
 .session_id
+.claudedocs/
+.env
+.env.*
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.key

@@ -29,6 +29,8 @@ logger = logging.getLogger("ortho.ui.snipping_canvas")
 
 class SnippingCanvas(QWidget):
     snip_confirmed = pyqtSignal(tuple, str)  # (x1, y1, x2, y2), prompt_text
+    intro_requested = pyqtSignal(tuple, str)  # (x1, y1, x2, y2), optional prompt_text
+    new_session_requested = pyqtSignal(tuple, str)  # (x1, y1, x2, y2), prompt_text
     copy_requested = pyqtSignal(tuple)  # (x1, y1, x2, y2)
     dismissed = pyqtSignal()
 
@@ -57,6 +59,8 @@ class SnippingCanvas(QWidget):
         self.action_bar.hide()
         self.action_bar.copy_clicked.connect(self._on_copy_action)
         self.action_bar.ask_ortho_clicked.connect(self._on_ask_ortho_action)
+        self.action_bar.draft_intro_clicked.connect(self._on_draft_intro_action)
+        self.action_bar.new_session_clicked.connect(self._on_new_session_action)
         self.action_bar.cancel_clicked.connect(self._on_cancel_action)
 
         if target_screen:
@@ -255,6 +259,18 @@ class SnippingCanvas(QWidget):
         if self.selection.is_valid():
             user_prompt = prompt or self.action_bar.input_prompt.text().strip()
             self.snip_confirmed.emit(self._get_current_box(), user_prompt)
+        self.close()
+
+    def _on_draft_intro_action(self, prompt: str = ""):
+        if self.selection.is_valid():
+            user_prompt = prompt or self.action_bar.input_prompt.text().strip()
+            self.intro_requested.emit(self._get_current_box(), user_prompt)
+        self.close()
+
+    def _on_new_session_action(self, prompt: str = ""):
+        if self.selection.is_valid():
+            user_prompt = prompt or self.action_bar.input_prompt.text().strip()
+            self.new_session_requested.emit(self._get_current_box(), user_prompt)
         self.close()
 
     def _on_cancel_action(self):

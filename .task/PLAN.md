@@ -42,3 +42,14 @@ Develop **Ortho**, an autonomous desktop companion and interactive visual intell
 - [x] Create `pyproject.toml` and clean `README.md`.
 - [x] Run full end-to-end integration test verifying hotkey/CLI invocation, screenshot crop, clipboard copy, and Antigravity response.
 - [x] Update `STATE.md`, `LEDGER.md`, and complete goal.
+
+---
+
+### Milestone 7: Interactive Screenshot Session HUD, Re-Snip & Codex-Style `/resume`
+Reference implementation plan: `.claudedocs/plan/20261127/interactive_screenshot_session_implementation_plan.md`
+
+- [x] **7A. Config & `SessionStore`**: Extend `ortho/config.py` with XDG session paths & user-scoped IPC socket; implement `ortho/brain/session_store.py` (SQLite WAL `sessions.db`, durable PNG snip assets, prefix lookup, search/filter, archive, legacy `.session_id` migration) + `tests/test_session_store.py`.
+- [x] **7B. `AntigravityBridge` Follow-Up Support**: Allow `image_path: Path | None`, explicit `session_id`, and concise follow-up prompts in `ortho/brain/antigravity_bridge.py` + `tests/test_antigravity_bridge.py`.
+- [x] **7C. Single-Instance IPC**: Implement `ortho/ipc/single_instance.py` (`QLocalServer`/`QLocalSocket`) to replace `SIGTERM` PID-killing on `--trigger` + `tests/test_single_instance_ipc.py`.
+- [x] **7D. `SessionPickerWidget` & Interactive `OverlayWindow`**: Implement `ortho/ui/session_picker.py` (Codex-style filterable `/resume` list with keyboard navigation) and upgrade `ortho/ui/overlay_window.py` (scrollable multi-turn transcript, composer with `/resume`/`/new`/`/snip`/`/help`, **Screenshot Again** button, focus management, busy lock) + `tests/test_session_picker.py` & `tests/test_ui_components.py`.
+- [x] **7E. `OrthoApp` Orchestration & CLI Flags**: Wire re-snip hide/restore, follow-up turns, request-generation guard, `--list-sessions`, `--resume` in `ortho/__main__.py` + `tests/test_session_lifecycle.py` and full pytest verification.

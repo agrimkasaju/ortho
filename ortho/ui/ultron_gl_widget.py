@@ -49,6 +49,7 @@ class UltronGLWidget(QOpenGLWidget):
 
         self._particle_count = config.particle_count
         self._synapse_vertex_count = 0
+        self._gl_ready = False
 
         # Animation timer (60 FPS)
         self._timer = QTimer(self)
@@ -73,21 +74,36 @@ class UltronGLWidget(QOpenGLWidget):
         self.update()
 
     def initializeGL(self):
-        gl.glClearColor(0.0, 0.0, 0.0, 0.0)
-        gl.glEnable(gl.GL_PROGRAM_POINT_SIZE)
-        gl.glEnable(gl.GL_BLEND)
-        gl.glBlendFunc(gl.GL_ONE, gl.GL_ONE_MINUS_SRC_ALPHA)
-        gl.glDisable(gl.GL_DEPTH_TEST)
+        ctx = self.context()
+        if ctx is None or not ctx.isValid() or os.getenv("QT_QPA_PLATFORM") == "offscreen":
+            self._gl_ready = False
+            self._timer.stop()
+            return
 
-        shader_dir = Path(__file__).parent / "shaders"
-        self._lattice_shader = self._compile_shader_program(
-            shader_dir / "lattice.vert", shader_dir / "lattice.frag"
-        )
-        self._synapse_shader = self._compile_shader_program(
-            shader_dir / "synapse.vert", shader_dir / "synapse.frag"
-        )
+        try:
+            gl.glClearColor(0.0, 0.0, 0.0, 0.0)
+            gl.glEnable(gl.GL_PROGRAM_POINT_SIZE)
+            gl.glEnable(gl.GL_BLEND)
+            gl.glBlendFunc(gl.GL_ONE, gl.GL_ONE_MINUS_SRC_ALPHA)
+            gl.glDisable(gl.GL_DEPTH_TEST)
 
-        self._generate_geometry()
+            shader_dir = Path(__file__).parent / "shaders"
+            self._lattice_shader = self._compile_shader_program(
+                shader_dir / "lattice.vert", shader_dir / "lattice.frag"
+            )
+            self._synapse_shader = self._compile_shader_program(
+                shader_dir / "synapse.vert", shader_dir / "synapse.frag"
+            )
+
+            self._generate_geometry()
+            self._gl_ready = True
+        except Exception:
+            self._gl_ready = False
+            self._timer.stop()
+
+    def stop_animation(self):
+        if self._timer.isActive():
+            self._timer.stop()
 
     def _compile_shader_program(self, vert_path: Path, frag_path: Path) -> int:
         vert_code = vert_path.read_text(encoding="utf-8")
@@ -229,6 +245,8 @@ class UltronGLWidget(QOpenGLWidget):
         return mat
 
     def paintGL(self):
+        if not self._gl_ready:
+            return
         gl.glClear(gl.GL_COLOR_BUFFER_BIT)
 
         w = max(1, self.width())

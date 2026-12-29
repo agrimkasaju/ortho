@@ -8,6 +8,8 @@ from PyQt6.QtWidgets import QHBoxLayout, QLineEdit, QPushButton, QWidget
 class ActionBar(QWidget):
     copy_clicked = pyqtSignal()
     ask_ortho_clicked = pyqtSignal(str)  # Emits custom user prompt
+    draft_intro_clicked = pyqtSignal(str)  # Emits prompt anchored to LinkedIn outreach mode
+    new_session_clicked = pyqtSignal(str)  # Emits prompt text to run in a brand-new session
     cancel_clicked = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None):
@@ -22,13 +24,23 @@ class ActionBar(QWidget):
 
         # Custom Prompt Input
         self.input_prompt = QLineEdit()
-        self.input_prompt.setPlaceholderText("Prompt Ortho... (e.g. 'Answer in 200 chars' or 'Fix this bug')")
+        self.input_prompt.setPlaceholderText("Prompt Ortho... (e.g. 'Draft a message', 'Follow up', 'Fix this bug')")
         self.input_prompt.setMinimumWidth(340)
         self.input_prompt.returnPressed.connect(self._on_ask)
 
         self.btn_ask = QPushButton("✨ Ask Ortho")
         self.btn_ask.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_ask.clicked.connect(self._on_ask)
+
+        self.btn_draft_intro = QPushButton("🤝 Draft intro")
+        self.btn_draft_intro.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_draft_intro.setToolTip("Draft a sincere 200-300 char LinkedIn connection note using your voice & master profile")
+        self.btn_draft_intro.clicked.connect(self._on_draft_intro)
+
+        self.btn_new_session = QPushButton("+ New")
+        self.btn_new_session.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_new_session.setToolTip("Start a fresh session with this screenshot")
+        self.btn_new_session.clicked.connect(self._on_new_session)
 
         self.btn_copy = QPushButton("📋 Copy Image")
         self.btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -41,6 +53,8 @@ class ActionBar(QWidget):
 
         layout.addWidget(self.input_prompt)
         layout.addWidget(self.btn_ask)
+        layout.addWidget(self.btn_draft_intro)
+        layout.addWidget(self.btn_new_session)
         layout.addWidget(self.btn_copy)
         layout.addWidget(self.btn_cancel)
 
@@ -86,6 +100,14 @@ class ActionBar(QWidget):
     def _on_ask(self):
         prompt_text = self.input_prompt.text().strip()
         self.ask_ortho_clicked.emit(prompt_text)
+
+    def _on_draft_intro(self):
+        prompt_text = self.input_prompt.text().strip()
+        self.draft_intro_clicked.emit(prompt_text)
+
+    def _on_new_session(self):
+        prompt_text = self.input_prompt.text().strip()
+        self.new_session_clicked.emit(prompt_text)
 
     def update_position(self, selection_rect: QRect, screen_rect: QRect):
         """Positions the toolbar near the bottom-right of the selection box without clipping off-screen."""
